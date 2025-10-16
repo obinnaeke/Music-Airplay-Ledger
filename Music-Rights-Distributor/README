@@ -1,0 +1,297 @@
+# Decentralized Music Airplay Royalty Distribution System
+A transparent blockchain-based platform built on Stacks for tracking radio airplays and automating royalty payments to artists. This smart contract ensures fair compensation for music creators by recording every radio play on-chain and facilitating instant royalty distributions based on actual airplay data.
+
+## Table of Contents
+- [Overview](#overview)
+- [Features](#features)
+- [Contract Architecture](#contract-architecture)
+- [Getting Started](#getting-started)
+- [Core Functionality](#core-functionality)
+- [Error Codes](#error-codes)
+- [Configuration Constants](#configuration-constants)
+- [Usage Examples](#usage-examples)
+
+## Overview
+The Music Broadcast Royalties smart contract solves the long-standing problem of transparent and timely royalty payments in the music industry. By leveraging blockchain technology, it provides:
+
+- **Transparency**: All airplay events are recorded on-chain
+- **Automation**: Instant royalty calculations and distributions
+- **Fairness**: Direct payments to artists based on actual play data
+- **Accountability**: Immutable audit trail of all broadcasts and payments
+
+## Features
+### For Artists
+- Register musical tracks with ISRC codes
+- Automatic royalty calculations based on playback duration
+- Real-time earnings tracking
+- Withdraw accumulated royalties on demand
+- View comprehensive financial history
+
+### For Radio Stations
+- Register multiple broadcasting stations (up to 10 per operator)
+- Submit airplay reports with playback duration
+- Track total broadcasts submitted
+- Manage station active/inactive status
+
+### For Platform Administrators
+- Configure royalty rates
+- Adjust platform commission fees
+- Withdraw accumulated platform revenue
+- Monitor system-wide statistics
+
+## Contract Architecture
+### Data Structures
+#### Musical Track Registry
+Stores information about registered songs:
+- Track title
+- Rights holder (artist address)
+- ISRC code
+- Registration timestamp
+- Cumulative broadcast count
+- Total royalty earnings
+- Active status
+
+#### Broadcasting Station Registry
+Maintains radio station information:
+- Station name
+- Operator principal
+- Broadcasting license ID
+- Registration timestamp
+- Total reports submitted
+- Active status
+
+#### Broadcast Event Ledger
+Records individual airplay events:
+- Referenced track ID
+- Originating station ID
+- Broadcast timestamp
+- Playback duration
+- Reporter principal
+- Verification status
+- Payment completion status
+
+#### Artist Financial Records
+Tracks artist earnings:
+- Lifetime earnings total
+- Total amount withdrawn
+- Pending royalty balance
+
+## Getting Started
+### Prerequisites
+
+- [Clarinet](https://github.com/hirosystems/clarinet) installed
+- Basic understanding of Clarity smart contracts
+- Node.js and npm (for testing)
+
+### Installation
+
+1. Clone the repository:
+```bash
+git clone <repository-url>
+cd music-broadcast-royalties
+```
+
+2. Install dependencies:
+```bash
+npm install
+```
+
+3. Check the contract:
+```bash
+clarinet check
+```
+
+4. Run tests:
+```bash
+npm test
+```
+
+## Core Functionality
+### Track Registration & Management
+
+#### Register a Musical Track
+```clarity
+(register-musical-track "Song Title" "US-ABC-12-34567")
+```
+Returns a unique track ID for future reference.
+
+#### Update Track Metadata
+```clarity
+(update-track-metadata u1 "New Song Title")
+```
+
+#### Toggle Track Status
+```clarity
+(toggle-track-active-status u1 true)
+```
+
+### Station Registration & Management
+#### Register a Broadcasting Station
+```clarity
+(register-broadcasting-station "Radio Station 101.5" "LICENSE-12345")
+```
+Returns a unique station ID.
+
+#### Toggle Station Status
+```clarity
+(toggle-station-active-status u1 false)
+```
+
+### Airplay Reporting
+#### Submit a Broadcast Event
+```clarity
+(submit-broadcast-event u1 u1 u180)
+```
+Parameters:
+- Track ID
+- Station ID  
+- Playback duration in seconds (30-600 seconds)
+
+### Royalty Processing
+#### Process Royalty Payment
+```clarity
+(process-royalty-payment u1)
+```
+Calculates and distributes royalties based on:
+- Base royalty rate
+- Playback duration multiplier
+- Platform commission
+
+#### Withdraw Artist Earnings
+```clarity
+(withdraw-artist-earnings u1000000)
+```
+Amount in microSTX.
+
+### Administrative Functions
+#### Update Royalty Rate
+```clarity
+(update-royalty-rate-configuration u2000)
+```
+Only callable by contract administrator.
+
+#### Update Platform Fee
+```clarity
+(update-platform-fee-configuration u15)
+```
+Percentage (0-100).
+
+#### Withdraw Platform Fees
+```clarity
+(withdraw-accumulated-platform-fees u500000)
+```
+## Error Codes
+| Code | Constant | Description |
+|------|----------|-------------|
+| u100 | ERR-UNAUTHORIZED-ACCESS | Caller lacks permission |
+| u101 | ERR-OWNER-ONLY-OPERATION | Admin-only function |
+| u102 | ERR-MUSICAL-TRACK-NOT-FOUND | Invalid track ID |
+| u103 | ERR-BROADCAST-STATION-NOT-FOUND | Invalid station ID |
+| u104 | ERR-DUPLICATE-ENTRY-EXISTS | Entry already exists |
+| u105 | ERR-INVALID-PARAMETER-VALUE | Invalid input parameter |
+| u106 | ERR-INSUFFICIENT-FUND-BALANCE | Insufficient balance |
+| u107 | ERR-AIRPLAY-RECORD-NOT-FOUND | Broadcast not found |
+| u108 | ERR-ROYALTY-ALREADY-PROCESSED | Payment already made |
+| u109 | ERR-UNVERIFIED-BROADCAST-DATA | Unverified broadcast |
+| u110 | ERR-INACTIVE-ENTITY-STATUS | Entity is inactive |
+
+## Configuration Constants
+
+| Constant | Value | Description |
+|----------|-------|-------------|
+| MINIMUM-PLAY-DURATION-SECONDS | 30 | Min valid playback time |
+| MAXIMUM-PLAY-DURATION-SECONDS | 600 | Max valid playback time |
+| DEFAULT-ROYALTY-PER-PLAY-MICROSTX | 1000 | Base royalty amount |
+| DEFAULT-PLATFORM-COMMISSION-PERCENTAGE | 10 | Platform fee (10%) |
+| MAXIMUM-STATIONS-PER-OPERATOR | 10 | Station limit per operator |
+| FULL-DURATION-MULTIPLIER-THRESHOLD | 180 | Full multiplier threshold |
+| MAXIMUM-MULTIPLIER | 10 | Max duration multiplier |
+
+## Usage Examples
+### Complete Workflow Example
+
+```clarity
+;; 1. Artist registers their track
+(contract-call? .music-royalties register-musical-track 
+  "Summer Nights" 
+  "US-XYZ-20-12345")
+;; Returns: (ok u1)
+
+;; 2. Radio station registers
+(contract-call? .music-royalties register-broadcasting-station 
+  "Coast FM 98.7" 
+  "LICENSE-FM-98.7")
+;; Returns: (ok u1)
+
+;; 3. Station reports airplay (180 seconds = 3 minutes)
+(contract-call? .music-royalties submit-broadcast-event 
+  u1  ;; track-id
+  u1  ;; station-id
+  u180) ;; duration
+;; Returns: (ok u1)
+
+;; 4. Process royalty payment
+(contract-call? .music-royalties process-royalty-payment u1)
+;; Returns: (ok { net-payment: u900, platform-fee: u100, artist: <principal> })
+
+;; 5. Artist checks balance
+(contract-call? .music-royalties get-artist-financial-summary <artist-principal>)
+;; Returns: (some { lifetime-earnings-total: u900, total-amount-withdrawn: u0, pending-royalty-balance: u900 })
+
+;; 6. Artist withdraws earnings
+(contract-call? .music-royalties withdraw-artist-earnings u900)
+;; Returns: (ok u900)
+```
+
+### Query Functions
+
+```clarity
+;; Get track information
+(get-track-information u1)
+
+;; Get station information
+(get-station-information u1)
+
+;; Get broadcast details
+(get-broadcast-details u1)
+
+;; Get artist financial summary
+(get-artist-financial-summary <principal>)
+
+;; Get operator's stations
+(get-operator-stations <principal>)
+
+;; Get system statistics
+(get-total-registered-tracks)
+(get-total-registered-stations)
+(get-lifetime-broadcast-total)
+(get-current-royalty-rate)
+(get-current-platform-fee-percentage)
+(get-platform-revenue-balance)
+
+;; Calculate estimated royalty
+(calculate-estimated-royalty u180)
+;; Returns: (ok { gross-amount: u1000, platform-fee: u100, net-to-artist: u900 })
+```
+
+## Royalty Calculation Logic
+
+### Base Calculation
+```
+gross-royalty = base-rate × duration-multiplier
+```
+
+### Duration Multiplier
+- Playback < 180 seconds: Proportional multiplier (duration/180 × 10)
+- Playback ≥ 180 seconds: Maximum multiplier (10)
+
+### Final Distribution
+```
+platform-fee = gross-royalty × platform-fee-percentage / 100
+net-to-artist = gross-royalty - platform-fee
+```
+### Example
+For a 180-second (3-minute) play with base rate 1000 microSTX and 10% platform fee:
+- Gross royalty: 1000 microSTX
+- Platform fee: 100 microSTX (10%)
+- Net to artist: 900 microSTX (90%)
